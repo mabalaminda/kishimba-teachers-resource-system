@@ -114,17 +114,17 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
    <h4 id="studentFormTitle">REGISTER NEW STUDENT</h4>
    <input id="studentEditId" type="hidden">
    <div class="form-grid">
-    <div><label>Admission Number</label><input id="stAdmission" placeholder="Admission number"></div>
+    <div><label>Admission Number (Automatic)</label><input id="stAdmission" placeholder="Generated automatically" readonly><p class="small" id="admissionNumberHint">Namba itatengenezwa kulingana na O-Level/A-Level na mwaka.</p></div>
     <div><label>First Name</label><input id="stFirst" placeholder="First name"></div>
     <div><label>Middle Name</label><input id="stMiddle" placeholder="Middle name (optional)"></div>
     <div><label>Last Name</label><input id="stLast" placeholder="Last name"></div>
     <div><label>Gender</label><select id="stGender"><option value="">Select gender</option><option>Male</option><option>Female</option></select></div>
     <div><label>Date of Birth</label><input id="stDob" type="date"></div>
     <div class="photo-field"><label>Student Photo / Picha ya Mwanafunzi</label><input id="stPhoto" type="file" accept="image/*" capture="environment"><p class="small">Kwenye simu, chagua kamera kupiga picha. Kwenye PC chagua picha au tumia kamera ikiwa browser inaunga mkono.</p><img id="stPhotoPreview" class="student-photo-preview hidden" alt="Student photo preview"></div>
-    <div><label>Education Level</label><select id="stLevel" onchange="updateStudentClassOptions()"><option value="O-Level">O-Level</option><option value="A-Level">A-Level</option></select></div>
+    <div><label>Education Level</label><select id="stLevel" onchange="updateStudentClassOptions();generateAdmissionNumber()"><option value="O-Level">O-Level</option><option value="A-Level">A-Level</option></select></div>
     <div><label>Class / Form</label><select id="stClass"></select></div>
     <div><label>Combination (A-Level only)</label><input id="stCombination" placeholder="e.g. PCM"></div>
-    <div><label>Academic Year</label><input id="stYear" type="number" min="2020" max="2100" value="2026"></div>
+    <div><label>Academic Year</label><input id="stYear" type="number" min="2020" max="2100" value="2026" onchange="generateAdmissionNumber()"></div>
     <div><label>Guardian Name</label><input id="stGuardian" placeholder="Guardian name"></div>
     <div><label>Guardian Phone</label><input id="stGuardianPhone" placeholder="Guardian phone"></div>
     <div><label>Brought By Relationship</label><input id="stRelationship" placeholder="e.g. Parent"></div>
@@ -160,7 +160,7 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
    <button id="studentSaveBtn" onclick="saveStudentRecord()">SUBMIT STUDENT FOR REVIEW</button>
    <button class="secondary" onclick="cancelStudentEdit()">CANCEL</button><p id="studentFormMessage"></p>
   </div>
-  <div id="studentListArea"><h4>STUDENT RECORDS</h4><div id="studentRecordsList">Loading...</div></div>
+  <div id="studentListArea"><h4>STUDENT RECORDS (ALL REGISTRATIONS)</h4><p class="small">Records zote za wanafunzi zinaonekana kwa Admin na Mkuu wa Shule, bila kujali akaunti iliyowasajili.</p><button class="secondary" onclick="loadStudentRecords()">REFRESH STUDENT RECORDS</button><div id="studentRecordsList">Loading...</div></div>
  </div>
 
  <div id="teacherAssignmentSection" class="card hidden"><h3>ASSIGN SUBJECTS & CLASSES TO REGISTERED TEACHERS</h3>
@@ -249,6 +249,7 @@ async function loadDashboard(user){
   if(currentRole==="headmaster")await loadHeadmasterPermissionRequests();
   if(currentRole==="admin")await loadAdminPermissionRequests();
   setupStudentPhotoPreview();
+  updateStudentClassOptions();await generateAdmissionNumber();
   if(currentRole==="admin"||currentRole==="headmaster")await loadStudentRecords();
   if(currentRole==="admin"||currentRole==="academic"){await loadOfficeExams();await loadAssignmentTeachers();await loadTeacherAssignments();}
   if(currentRole==="teacher")await loadTeacherResults();
@@ -262,6 +263,16 @@ async function loadTeachers(){
  if(error){list.textContent="TEACHERS ERROR: "+error.message;return}list.innerHTML="";
  if(!data?.length){list.textContent="No teachers found.";return}
  data.forEach(t=>list.appendChild(el("div",`${t.full_name||"Teacher"} | ${t.email||""} | ${t.staff_id||""} | ${t.role||"teacher"}`,"item")))
+}
+async function generateAdmissionNumber(){
+ const level=document.getElementById("stLevel")?.value||"O-Level";
+ const year=Number(document.getElementById("stYear")?.value)||new Date().getFullYear();
+ const input=document.getElementById("stAdmission");if(!input)return;
+ input.value="Generating...";
+ const {data,error}=await db.rpc("next_student_admission_number",{p_level:level,p_year:year});
+ if(error){input.value="";document.getElementById("admissionNumberHint").textContent="Admission number setup required: "+error.message;return}
+ input.value=data||"";
+ document.getElementById("admissionNumberHint").textContent=level==="A-Level"?"A-Level namba huanzia 501 na huongezeka kwa mwaka huu.":"O-Level namba huanzia 0001 na huongezeka kwa mwaka huu.";
 }
 function updateStudentClassOptions(){
  const level=document.getElementById("stLevel").value,box=document.getElementById("stClass");box.innerHTML="";
@@ -283,12 +294,12 @@ function resetStudentForm(){
  document.getElementById("stHasHealthIssue").value="false";document.getElementById("stDoctorReport").value="";toggleHealthFields();setEquipment(null);
  document.getElementById("stYear").value=new Date().getFullYear();document.getElementById("stLevel").value="O-Level";updateStudentClassOptions();
  document.getElementById("studentFormTitle").textContent="REGISTER NEW STUDENT";document.getElementById("studentSaveBtn").textContent="SUBMIT STUDENT FOR REVIEW";document.getElementById("studentFormMessage").textContent="";
+ generateAdmissionNumber();
 }
 function cancelStudentEdit(){resetStudentForm();}
 async function loadStudentRecords(){
  const box=document.getElementById("studentRecordsList");if(!box)return;box.textContent="Loading student records...";
- let q=db.from("students").select("*").order("created_at",{ascending:false});
- if(getRole()==="headmaster")q=q.eq("submitted_by",currentUser.id);
+ const q=db.from("students").select("*").order("created_at",{ascending:false});
  const {data,error}=await q;if(error){box.textContent="STUDENT RECORDS ERROR: "+error.message;return}
  const rows=data||[];box.innerHTML="";if(!rows.length){box.textContent="No student records found.";return}
  for(const st of rows){
@@ -318,6 +329,7 @@ async function loadStudentRecords(){
 async function saveStudentRecord(){
  if(!["admin","headmaster"].includes(getRole())){alert("Only authorised school offices can submit student registrations.");return}
  const v=id=>document.getElementById(id).value.trim(),id=v("studentEditId"),level=v("stLevel"),cls=v("stClass"),year=Number(v("stYear"));
+ if(!id)await generateAdmissionNumber();
  const admission_number=v("stAdmission"),first_name=v("stFirst"),last_name=v("stLast");
  if(!admission_number||!first_name||!last_name||!cls||!year){document.getElementById("studentFormMessage").textContent="Admission number, first name, last name, class and academic year are required.";return}
  const record={admission_number,first_name,middle_name:v("stMiddle")||null,last_name,gender:v("stGender")||null,date_of_birth:v("stDob")||null,education_level:level,class_name:cls,combination:level==="A-Level"?(v("stCombination")||null):null,academic_year:year,guardian_name:v("stGuardian")||null,guardian_phone:v("stGuardianPhone")||null,brought_by_relationship:v("stRelationship")||null,brought_by_name:v("stBroughtName")||null,brought_by_phone:v("stBroughtPhone")||null,equipment_status:collectEquipment()};
