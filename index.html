@@ -306,7 +306,13 @@ async function loadStudentRecords(){
   const card=el("div",undefined,"student-card"),name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(" ");
   card.appendChild(el("strong",(st.admission_number||"No admission number")+" | "+name));
   if(st.photo_path){const {data:photoUrl}=await db.storage.from("student-photos").createSignedUrl(st.photo_path,900);if(photoUrl?.signedUrl){const pic=document.createElement("img");pic.src=photoUrl.signedUrl;pic.alt="Student photo";pic.className="student-photo-preview";card.appendChild(pic)}}
-  if(norm(st.review_status)==="approved"||norm(st.registration_status)==="approved"){const idBtn=el("button","VIEW / PRINT STUDENT ID CARD","download-button");idBtn.onclick=()=>printStudentIdCard(st);card.appendChild(idBtn)}
+  if(norm(st.review_status)==="approved"||norm(st.registration_status)==="approved"){
+   const idActions=el("div",undefined,"grid3");
+   const viewId=el("button","VIEW ID CARD","secondary");viewId.onclick=()=>viewStudentIdCard(st);
+   const printId=el("button","PRINT ID CARD","approve-button");printId.onclick=()=>printStudentIdCard(st);
+   const downloadId=el("button","DOWNLOAD ID (PDF)","download-button");downloadId.onclick=()=>downloadStudentIdCard(st);
+   idActions.append(viewId,printId,downloadId);card.appendChild(idActions);
+  }
   card.appendChild(el("p",[st.education_level,st.class_name,st.combination,st.academic_year].filter(Boolean).join(" | ")));
   const status=st.review_status||st.registration_status||"Unknown";card.appendChild(el("span",String(status).toUpperCase(),"status "+statusClass(status)));
   if(st.equipment_status){const eq=Object.entries(st.equipment_status).map(([k,v])=>k+": "+v).join(" | ");card.appendChild(el("p","Vifaa: "+eq));}
@@ -361,14 +367,51 @@ async function editReturnedStudent(st){
  const {data:health}=await db.from("student_health_records").select("has_health_issue,condition_name,details").eq("student_id",st.id).maybeSingle();if(health){document.getElementById("stHasHealthIssue").value=health.has_health_issue?"true":"false";document.getElementById("stHealthCondition").value=health.condition_name||"";document.getElementById("stHealthOther").value=health.details||"";toggleHealthFields();}
  document.getElementById("studentFormTitle").textContent="CORRECT RETURNED STUDENT DETAILS";document.getElementById("studentSaveBtn").textContent="RESUBMIT TO ADMINISTRATOR";document.getElementById("studentFormMessage").textContent="Correct the details then resubmit.";document.getElementById("studentFormArea").scrollIntoView({behavior:"smooth"});
 }
+function studentIdCardMarkup(st,photo){
+ const clean=v=>String(v??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(" ");
+ const level=String(st.education_level||"");
+ const accent=norm(level)==="a-level"?"#174a8b":"#176b45";
+ const photoHtml=photo?'<img class="photo" src="'+clean(photo)+'" alt="Student photo">':'<div class="photo placeholder">STUDENT PHOTO</div>';
+ const combination=st.combination?'<div class="field"><b>Combination</b><span>'+clean(st.combination)+'</span></div>':'';
+ return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Student ID - '+clean(st.admission_number)+'</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f6;margin:0;padding:24px;color:#172033}.toolbar{max-width:760px;margin:0 auto 16px;display:flex;gap:10px}.toolbar button{border:0;border-radius:6px;padding:11px 18px;background:#176b45;color:#fff;font-weight:bold;cursor:pointer}.card{width: min(760px,100%);min-height:330px;margin:0 auto;background:#fff;border:3px solid '+accent+';border-radius:16px;overflow:hidden;box-shadow:0 5px 18px #0002}.top{background:'+accent+';color:white;text-align:center;padding:14px}.top h1{font-size:22px;margin:0 0 5px;letter-spacing:.5px}.top div{font-size:13px;font-weight:bold;letter-spacing:1.2px}.body{display:flex;gap:22px;padding:20px;align-items:center}.photo{width:155px;height:185px;object-fit:cover;border:2px solid '+accent+';border-radius:5px;flex:none}.placeholder{display:flex;align-items:center;justify-content:center;background:#f1f5f9;color:#64748b;font-size:12px}.details{flex:1;min-width:0}.studentname{font-size:21px;font-weight:bold;color:'+accent+';margin:0 0 13px;text-transform:uppercase}.field{display:flex;gap:8px;margin:8px 0;font-size:14px;align-items:baseline}.field b{width:125px;flex:none;color:#475569}.admission{font-size:16px;font-weight:bold;color:#111827}.bottom{border-top:1px solid #d7dee7;padding:9px 15px;text-align:center;font-size:11px;color:#64748b}@media print{body{background:#fff;padding:0}.toolbar{display:none}.card{box-shadow:none;width:86mm;min-height:54mm;height:54mm;border-radius:3mm}.top{padding:2.5mm}.top h1{font-size:12pt}.top div{font-size:7pt}.body{gap:3mm;padding:3mm}.photo{width:25mm;height:32mm}.studentname{font-size:11pt;margin-bottom:2mm}.field{font-size:7.5pt;margin:1.5mm 0}.field b{width:27mm}.admission{font-size:8pt}.bottom{font-size:6pt;padding:1.5mm}@page{size:90mm 60mm;margin:2mm}}</style></head><body><div class="toolbar"><button onclick="window.print()">PRINT ID CARD</button></div><main class="card"><header class="top"><h1>KISHIMBA SECONDARY SCHOOL</h1><div>STUDENT IDENTIFICATION CARD</div></header><section class="body">'+photoHtml+'<div class="details"><p class="studentname">'+clean(name)+'</p><div class="field admission"><b>Admission No.</b><span>'+clean(st.admission_number)+'</span></div><div class="field"><b>Education Level</b><span>'+clean(level)+'</span></div><div class="field"><b>Class / Form</b><span>'+clean(st.class_name)+'</span></div>'+combination+'<div class="field"><b>Academic Year</b><span>'+clean(st.academic_year)+'</span></div></div></section><footer class="bottom">OFFICIAL STUDENT IDENTIFICATION • KISHIMBA SECONDARY SCHOOL</footer></main></body></html>';
+}
+async function getStudentIdPhoto(st){
+ if(!st.photo_path)return "";
+ const {data,error}=await db.storage.from("student-photos").createSignedUrl(st.photo_path,900);
+ if(error||!data?.signedUrl)throw new Error("Picha ya mwanafunzi haijapatikana: "+(error?.message||"hakuna signed URL"));
+ return data.signedUrl;
+}
+async function viewStudentIdCard(st){
+ try{
+  const photo=await getStudentIdPhoto(st),w=window.open("about:blank","_blank");
+  if(!w){alert("Ruhusu pop-ups kwenye browser ili kuona kitambulisho.");return}
+  w.document.open();w.document.write(studentIdCardMarkup(st,photo));w.document.close();
+ }catch(e){alert("VIEW ID ERROR: "+e.message)}
+}
 async function printStudentIdCard(st){
- let photo="";if(st.photo_path){const {data,error}=await db.storage.from("student-photos").createSignedUrl(st.photo_path,900);if(!error&&data?.signedUrl)photo=data.signedUrl}
- const name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(" ");const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print the student ID card.");return}
- const clean=v=>String(v??"").replace(/[<>]/g,"");
- const photoHtml=photo?'<img src="'+photo+'" alt="Student photo">':'<div style="height:135px;width:110px;border:1px solid #aaa;margin:10px auto;display:flex;align-items:center;justify-content:center">PHOTO</div>';
- const combination=st.combination?'<p>Combination: '+clean(st.combination)+'</p>':'';
- const html='<!DOCTYPE html><html><head><title>Student ID - '+clean(st.admission_number)+'</title><style>body{font-family:Arial;padding:20px}.card{width:340px;border:3px solid #176b45;border-radius:12px;padding:12px;text-align:center}.card img{width:110px;height:135px;object-fit:cover;border:1px solid #888}.card h2{color:#176b45;font-size:18px;margin:5px}.card h3{font-size:15px;margin:6px}.card p{font-size:13px;margin:5px}.admission{font-weight:bold;font-size:15px}</style></head><body><div class="card"><h2>KISHIMBA SECONDARY SCHOOL</h2><p>STUDENT IDENTIFICATION CARD</p>'+photoHtml+'<h3>'+clean(name)+'</h3><p class="admission">Admission No: '+clean(st.admission_number)+'</p><p>'+clean(st.education_level)+' | '+clean(st.class_name)+'</p>'+combination+'<p>Academic Year: '+clean(st.academic_year)+'</p><p>Valid student ID</p></div><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
- w.document.write(html);w.document.close();
+ try{
+  const photo=await getStudentIdPhoto(st),w=window.open("about:blank","_blank");
+  if(!w){alert("Ruhusu pop-ups kwenye browser ili kuchapisha kitambulisho.");return}
+  w.document.open();w.document.write(studentIdCardMarkup(st,photo));w.document.close();
+  w.onload=()=>setTimeout(()=>w.print(),500);
+ }catch(e){alert("PRINT ID ERROR: "+e.message)}
+}
+async function downloadStudentIdCard(st){
+ try{
+  if(!window.jspdf?.jsPDF)throw new Error("PDF library haijapakia. Angalia internet kisha refresh portal.");
+  const photo=await getStudentIdPhoto(st),{jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape",unit:"mm",format:[90,60]});
+  const level=String(st.education_level||""),accent=norm(level)==="a-level"?[23,74,139]:[23,107,69];
+  const name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(" ");
+  doc.setDrawColor(...accent);doc.setLineWidth(1.1);doc.roundedRect(2,2,86,56,2,2,"S");
+  doc.setFillColor(...accent);doc.roundedRect(2,2,86,12,2,2,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("KISHIMBA SECONDARY SCHOOL",45,7.5,{align:"center"});doc.setFontSize(8);doc.text("STUDENT IDENTIFICATION CARD",45,11,{align:"center"});
+  if(photo){try{const response=await fetch(photo);if(!response.ok)throw new Error("Picha haikupakuliwa");const blob=await response.blob();const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});const fmt=blob.type.includes("png")?"PNG":"JPEG";doc.addImage(dataUrl,fmt,6,17,24,31)}catch(e){doc.setTextColor(100);doc.setFontSize(7);doc.text("PHOTO UNAVAILABLE",18,33,{align:"center"})}}
+  doc.setTextColor(25,35,48);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text(name.toUpperCase(),34,20,{maxWidth:51});doc.setFontSize(8);
+  const fields=[["Admission No.",st.admission_number],["Education Level",st.education_level],["Class / Form",st.class_name],["Combination",st.combination],["Academic Year",st.academic_year]].filter(x=>x[1]);
+  let y=27;for(const [label,value] of fields){doc.setFont("helvetica","bold");doc.text(label+":",34,y);doc.setFont("helvetica","normal");doc.text(String(value),55,y,{maxWidth:29});y+=6}
+  doc.setTextColor(100);doc.setFontSize(6);doc.text("OFFICIAL STUDENT IDENTIFICATION • KISHIMBA SECONDARY SCHOOL",45,55,{align:"center"});
+  const safe=String(st.admission_number||"Student_ID").replace(/[^a-z0-9_-]/gi,"_");doc.save("Kishimba_Student_ID_"+safe+".pdf");
+ }catch(e){alert("DOWNLOAD ID ERROR: "+e.message)}
 }
 async function reviewStudentRecord(st,status,feedback){
  if(getRole()!=="admin")return;if(!confirm("Confirm student status: "+status+"?"))return;
