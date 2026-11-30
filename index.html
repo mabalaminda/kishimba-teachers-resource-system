@@ -21,7 +21,7 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
 .summary-box,.office-action{background:#f0fdf4;border:1px solid #bbf7d0;padding:12px;border-radius:8px;margin:10px 0}
 .login-layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}.school-board{min-height:260px;border-radius:10px;background:linear-gradient(145deg,#123c2c,#176b45);color:white;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;border:7px solid #9a7442}
 .school-board h2{color:#fff;font-size:25px}.school-board p{font-weight:bold;letter-spacing:1px}.dashboard-footer{text-align:center;margin:20px 0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.action-btn{min-height:46px}.report{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:10px 0;background:#fff}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px;border:1px solid #cbd5e1;text-align:left;font-size:13px}th{background:#e8f3ed}.notice{padding:10px;background:#eff6ff;border-left:4px solid #075985;margin:10px 0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.student-card{border:1px solid #cbd5e1;padding:12px;border-radius:8px;margin:10px 0}.student-card label,.form-grid label{display:block;font-size:13px;font-weight:bold;color:#334155}.student-card input,.student-card select,.student-card textarea{margin-top:3px}@media(max-width:650px){.form-grid{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.action-btn{min-height:46px}.report{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:10px 0;background:#fff}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px;border:1px solid #cbd5e1;text-align:left;font-size:13px}th{background:#e8f3ed}.notice{padding:10px;background:#eff6ff;border-left:4px solid #075985;margin:10px 0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.student-card{border:1px solid #cbd5e1;padding:12px;border-radius:8px;margin:10px 0}.student-photo-preview{width:130px;height:160px;object-fit:cover;border:1px solid #94a3b8;border-radius:6px;margin:6px 0}.id-card-print{width:340px;border:3px solid #176b45;border-radius:12px;padding:12px;font-family:Arial;text-align:center;background:white;color:#172033}.id-card-print img{width:110px;height:135px;object-fit:cover;border:1px solid #999}.id-card-print h3{margin:5px 0;color:#176b45}.id-card-print p{margin:4px;font-size:13px}.student-card label,.form-grid label{display:block;font-size:13px;font-weight:bold;color:#334155}.student-card input,.student-card select,.student-card textarea{margin-top:3px}@media(max-width:650px){.form-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.login-layout,.grid2,.grid3{grid-template-columns:1fr}.school-board{min-height:170px}}
 </style>
 </head>
@@ -120,6 +120,7 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
     <div><label>Last Name</label><input id="stLast" placeholder="Last name"></div>
     <div><label>Gender</label><select id="stGender"><option value="">Select gender</option><option>Male</option><option>Female</option></select></div>
     <div><label>Date of Birth</label><input id="stDob" type="date"></div>
+    <div class="photo-field"><label>Student Photo / Picha ya Mwanafunzi</label><input id="stPhoto" type="file" accept="image/*" capture="environment"><p class="small">Kwenye simu, chagua kamera kupiga picha. Kwenye PC chagua picha au tumia kamera ikiwa browser inaunga mkono.</p><img id="stPhotoPreview" class="student-photo-preview hidden" alt="Student photo preview"></div>
     <div><label>Education Level</label><select id="stLevel" onchange="updateStudentClassOptions()"><option value="O-Level">O-Level</option><option value="A-Level">A-Level</option></select></div>
     <div><label>Class / Form</label><select id="stClass"></select></div>
     <div><label>Combination (A-Level only)</label><input id="stCombination" placeholder="e.g. PCM"></div>
@@ -247,6 +248,7 @@ async function loadDashboard(user){
   if(currentRole==="teacher"){document.getElementById("permDepartment").value="Elimu Sekondari";const parts=(teacher.full_name||"").trim().split(/\s+/);if(parts.length>=3){document.getElementById("permFirstName").value=parts[0];document.getElementById("permMiddleName").value=parts.slice(1,-1).join(" ");document.getElementById("permLastName").value=parts[parts.length-1]}document.getElementById("permCheckNumber").value=teacher.staff_id||"";setupPermissionCanvas(document.getElementById("teacherPermissionCanvas"));await loadTeacherPermissionRequests()}
   if(currentRole==="headmaster")await loadHeadmasterPermissionRequests();
   if(currentRole==="admin")await loadAdminPermissionRequests();
+  setupStudentPhotoPreview();
   if(currentRole==="admin"||currentRole==="headmaster")await loadStudentRecords();
   if(currentRole==="admin"||currentRole==="academic"){await loadOfficeExams();await loadAssignmentTeachers();await loadTeacherAssignments();}
   if(currentRole==="teacher")await loadTeacherResults();
@@ -273,8 +275,11 @@ function updateAssignmentClassOptions(){
 function toggleHealthFields(){show("stHealthFields",document.getElementById("stHasHealthIssue").value==="true");}
 function collectEquipment(){return {"Rimu":document.getElementById("eqRimu").value,"Jembe":document.getElementById("eqJembe").value,"Mfagio":document.getElementById("eqMfagio").value,"Faili":document.getElementById("eqFaili").value,"Mdondo":document.getElementById("eqMdondo").value,"Panga":document.getElementById("eqPanga").value,"Kiwanja":document.getElementById("eqKiwanja").value,"Calculator":document.getElementById("eqCalculator").value,"Dictionary":document.getElementById("eqDictionary").value,"Fedha":document.getElementById("eqFedha").value,"Kwanja":document.getElementById("eqKwanja").value,"Ndoo":document.getElementById("eqNdoo").value};}
 function setEquipment(e){const ids={Rimu:"eqRimu",Jembe:"eqJembe",Mfagio:"eqMfagio",Faili:"eqFaili",Mdondo:"eqMdondo",Panga:"eqPanga",Kiwanja:"eqKiwanja",Calculator:"eqCalculator",Dictionary:"eqDictionary",Fedha:"eqFedha",Kwanja:"eqKwanja",Ndoo:"eqNdoo"};Object.entries(ids).forEach(([k,id])=>document.getElementById(id).value=(e&&e[k])||"Bado");}
+function setupStudentPhotoPreview(){const input=document.getElementById("stPhoto"),img=document.getElementById("stPhotoPreview");if(!input||input.dataset.bound)return;input.dataset.bound="1";input.addEventListener("change",()=>{const file=input.files?.[0];if(!file){img.classList.add("hidden");img.removeAttribute("src");return}img.src=URL.createObjectURL(file);img.classList.remove("hidden")})}
+async function uploadStudentPhoto(studentId){const file=document.getElementById("stPhoto").files?.[0];if(!file)return null;if(!file.type.startsWith("image/"))throw new Error("Student photo must be an image file.");const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase();const path=currentUser.id+"/"+studentId+"/photo_"+Date.now()+"."+ext;const up=await db.storage.from("student-photos").upload(path,file,{upsert:true,contentType:file.type});if(up.error)throw up.error;const saved=await db.from("students").update({photo_path:path}).eq("id",studentId);if(saved.error)throw saved.error;return path}
 function resetStudentForm(){
- ["studentEditId","stAdmission","stFirst","stMiddle","stLast","stGender","stDob","stCombination","stGuardian","stGuardianPhone","stRelationship","stBroughtName","stBroughtPhone","stHealthCondition","stHealthOther"].forEach(id=>document.getElementById(id).value="");
+ ["studentEditId","stAdmission","stFirst","stMiddle","stLast","stGender","stDob","stCombination","stGuardian","stGuardianPhone","stRelationship","stBroughtName","stBroughtPhone","stHealthCondition","stHealthOther","stPhoto"].forEach(id=>document.getElementById(id).value="");
+ const photoPreview=document.getElementById("stPhotoPreview");photoPreview.removeAttribute("src");photoPreview.classList.add("hidden");
  document.getElementById("stHasHealthIssue").value="false";document.getElementById("stDoctorReport").value="";toggleHealthFields();setEquipment(null);
  document.getElementById("stYear").value=new Date().getFullYear();document.getElementById("stLevel").value="O-Level";updateStudentClassOptions();
  document.getElementById("studentFormTitle").textContent="REGISTER NEW STUDENT";document.getElementById("studentSaveBtn").textContent="SUBMIT STUDENT FOR REVIEW";document.getElementById("studentFormMessage").textContent="";
@@ -289,6 +294,8 @@ async function loadStudentRecords(){
  for(const st of rows){
   const card=el("div",undefined,"student-card"),name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(" ");
   card.appendChild(el("strong",(st.admission_number||"No admission number")+" | "+name));
+  if(st.photo_path){const {data:photoUrl}=await db.storage.from("student-photos").createSignedUrl(st.photo_path,900);if(photoUrl?.signedUrl){const pic=document.createElement("img");pic.src=photoUrl.signedUrl;pic.alt="Student photo";pic.className="student-photo-preview";card.appendChild(pic)}}
+  if(norm(st.review_status)==="approved"||norm(st.registration_status)==="approved"){const idBtn=el("button","VIEW / PRINT STUDENT ID CARD","download-button");idBtn.onclick=()=>printStudentIdCard(st);card.appendChild(idBtn)}
   card.appendChild(el("p",[st.education_level,st.class_name,st.combination,st.academic_year].filter(Boolean).join(" | ")));
   const status=st.review_status||st.registration_status||"Unknown";card.appendChild(el("span",String(status).toUpperCase(),"status "+statusClass(status)));
   if(st.equipment_status){const eq=Object.entries(st.equipment_status).map(([k,v])=>k+": "+v).join(" | ");card.appendChild(el("p","Vifaa: "+eq));}
@@ -325,6 +332,7 @@ async function saveStudentRecord(){
   if(result.error){msg.textContent="SAVE ERROR: "+result.error.message;return}
   if(id&&!result.data){msg.textContent="No record updated. It may no longer be in Returned status, or permissions prevented the update.";return}
   const studentId=result.data.id,hasHealth=v("stHasHealthIssue")==="true";
+  const photoFile=document.getElementById("stPhoto").files?.[0];if(photoFile){try{await uploadStudentPhoto(studentId)}catch(photoErr){msg.textContent="STUDENT SAVED, BUT PHOTO UPLOAD FAILED: "+photoErr.message;return}}
   const existingHealth=await db.from("student_health_records").select("doctor_report_path").eq("student_id",studentId).maybeSingle();
   let reportPath=hasHealth?(existingHealth.data?.doctor_report_path||null):null;
   const reportFile=document.getElementById("stDoctorReport").files[0];
@@ -340,6 +348,15 @@ async function editReturnedStudent(st){
  Object.entries(vals).forEach(([k,v])=>document.getElementById(k).value=v??"");updateStudentClassOptions();document.getElementById("stClass").value=st.class_name||"";setEquipment(st.equipment_status||null);
  const {data:health}=await db.from("student_health_records").select("has_health_issue,condition_name,details").eq("student_id",st.id).maybeSingle();if(health){document.getElementById("stHasHealthIssue").value=health.has_health_issue?"true":"false";document.getElementById("stHealthCondition").value=health.condition_name||"";document.getElementById("stHealthOther").value=health.details||"";toggleHealthFields();}
  document.getElementById("studentFormTitle").textContent="CORRECT RETURNED STUDENT DETAILS";document.getElementById("studentSaveBtn").textContent="RESUBMIT TO ADMINISTRATOR";document.getElementById("studentFormMessage").textContent="Correct the details then resubmit.";document.getElementById("studentFormArea").scrollIntoView({behavior:"smooth"});
+}
+async function printStudentIdCard(st){
+ let photo="";if(st.photo_path){const {data,error}=await db.storage.from("student-photos").createSignedUrl(st.photo_path,900);if(!error&&data?.signedUrl)photo=data.signedUrl}
+ const name=[st.first_name,st.middle_name,st.last_name].filter(Boolean).join(" ");const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print the student ID card.");return}
+ const clean=v=>String(v??"").replace(/[<>]/g,"");
+ const photoHtml=photo?'<img src="'+photo+'" alt="Student photo">':'<div style="height:135px;width:110px;border:1px solid #aaa;margin:10px auto;display:flex;align-items:center;justify-content:center">PHOTO</div>';
+ const combination=st.combination?'<p>Combination: '+clean(st.combination)+'</p>':'';
+ const html='<!DOCTYPE html><html><head><title>Student ID - '+clean(st.admission_number)+'</title><style>body{font-family:Arial;padding:20px}.card{width:340px;border:3px solid #176b45;border-radius:12px;padding:12px;text-align:center}.card img{width:110px;height:135px;object-fit:cover;border:1px solid #888}.card h2{color:#176b45;font-size:18px;margin:5px}.card h3{font-size:15px;margin:6px}.card p{font-size:13px;margin:5px}.admission{font-weight:bold;font-size:15px}</style></head><body><div class="card"><h2>KISHIMBA SECONDARY SCHOOL</h2><p>STUDENT IDENTIFICATION CARD</p>'+photoHtml+'<h3>'+clean(name)+'</h3><p class="admission">Admission No: '+clean(st.admission_number)+'</p><p>'+clean(st.education_level)+' | '+clean(st.class_name)+'</p>'+combination+'<p>Academic Year: '+clean(st.academic_year)+'</p><p>Valid student ID</p></div><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';
+ w.document.write(html);w.document.close();
 }
 async function reviewStudentRecord(st,status,feedback){
  if(getRole()!=="admin")return;if(!confirm("Confirm student status: "+status+"?"))return;
