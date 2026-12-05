@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanzania School Timetable System</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#10243a;--blue:#1769aa;--teal:#087e75;--bg:#f3f6fa;--line:#dce4ed;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#172334}
+header{background:var(--navy);color:white;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}header p{margin:5px 0 0;color:#d3dfeb;font-size:12px}
+button{border:0;border-radius:8px;padding:11px 14px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8eef5;color:#19324b}button.danger{background:#b42318}button:disabled{opacity:.5}
+.wrap{max-width:1150px;margin:22px auto;padding:0 14px}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #142b4408}
+.login{max-width:440px;margin:50px auto}.login h2{margin-top:0}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:white;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.tabs button{background:#e5edf5;color:#17334d}.tabs button.active{background:var(--teal);color:white}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:white;border:1px solid var(--line);padding:15px;border-radius:12px}.stat strong{font-size:25px;display:block;margin-top:7px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{background:#f6f8fb}
+.tablewrap{overflow-x:auto}.muted{color:var(--muted);font-size:13px}.notice{padding:11px;border-radius:8px;margin:10px 0;background:#eff6ff;color:#174675;font-size:14px}
+.error{background:#fff1f0;color:#9b1c13}.success{background:#ecfdf3;color:#087443}
+.hidden{display:none!important}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+.form-actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:600px){header h1{font-size:16px}.panel,.card{padding:14px}table{font-size:12px}th,td{padding:8px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>TANZANIA SCHOOL TIMETABLE SYSTEM</h1><p>Multi-school administration • Ratiba za shule mbalimbali</p></div>
+ <button id="logoutBtn" class="secondary hidden">Toka (Logout)</button>
+</header>
+<main class="wrap">
+ <section id="loginView" class="panel login">
+  <h2>Ingia kama Admin</h2>
+  <p class="muted">Tumia email na password ya akaunti ya Admin uliyotengeneza Supabase.</p>
+  <label>Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com">
+  <label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password yako">
+  <div class="form-actions"><button id="loginBtn">Ingia</button></div>
+  <div id="loginMsg" class="notice hidden"></div>
+ </section>
+
+ <section id="appView" class="hidden">
+  <div class="stats">
+   <div class="stat">Shule<strong id="schoolCount">0</strong></div>
+   <div class="stat">Walimu<strong id="teacherCount">0</strong></div>
+   <div class="stat">Masomo<strong id="subjectCount">0</strong></div>
+   <div class="stat">Madarasa<strong id="classCount">0</strong></div>
+  </div>
+  <div class="panel">
+   <div class="row"><div><h2>Usimamizi wa Shule</h2><p class="muted">Chagua shule unayotengenezea ratiba. Taarifa za shule nyingine zitabaki tofauti.</p></div></div>
+   <label>Shule unayofanyia kazi</label><select id="activeSchool"><option value="">-- Chagua shule --</option></select>
+  </div>
+  <nav class="tabs" id="tabs">
+   <button data-tab="schools" class="active">Shule</button>
+   <button data-tab="teachers">Walimu</button>
+   <button data-tab="subjects">Masomo</button>
+   <button data-tab="classes">Madarasa</button>
+   <button data-tab="requirements">Vipindi kwa wiki</button>
+   <button data-tab="assignments">Teacher Assignment</button>
+  </nav>
+
+  <section id="tab-schools" class="panel tabpage">
+   <h2>Usajili wa Shule</h2>
+   <form id="schoolForm">
+    <div class="grid">
+     <div><label>Jina la shule *</label><input name="school_name" required placeholder="Mfano: Upendo Secondary School"></div>
+     <div><label>Aina ya shule</label><select name="school_type"><option>Secondary School</option><option>Primary School</option><option>Combined School</option></select></div>
+     <div><label>Namba ya usajili</label><input name="registration_number"></div>
+     <div><label>Simu</label><input name="phone"></div>
+     <div><label>Email</label><input name="email" type="email"></div>
+     <div><label>Mkoa</label><input name="region"></div>
+     <div><label>Wilaya</label><input name="district"></div>
+     <div><label>Anuani</label><input name="address"></div>
+     <div><label>URL ya nembo (hiari kwa sasa)</label><input name="logo_url" placeholder="https://..."></div>
+    </div>
+    <div class="form-actions"><button type="submit">Hifadhi Shule</button></div>
+   </form>
+   <div id="schoolsTable" class="tablewrap"></div>
+  </section>
+
+  <section id="tab-teachers" class="panel tabpage hidden">
+   <h2>Usajili wa Walimu</h2><p class="muted">Kwanza chagua shule hapo juu. Hapa tunaweka taarifa za walimu; akaunti za kuingia zitaunganishwa katika hatua inayofuata.</p>
+   <form id="teacherForm"><div class="grid">
+    <div><label>Majina kamili *</label><input name="full_name" required></div>
+    <div><label>Namba ya utumishi</label><input name="staff_id"></div>
+    <div><label>Jinsia</label><select name="gender"><option value="">Chagua</option><option>Me</option><option>Ke</option></select></div>
+    <div><label>Simu</label><input name="phone"></div>
+    <div><label>Email</label><input name="email" type="email"></div>
+    <div><label>Sifa za elimu</label><input name="qualification" placeholder="Mfano: B.Ed"></div>
+   </div><div class="form-actions"><button type="submit">Hifadhi Mwalimu</button></div></form>
+   <div id="teachersTable" class="tablewrap"></div>
+  </section>
+
+  <section id="tab-subjects" class="panel tabpage hidden">
+   <h2>Usajili wa Masomo</h2>
+   <form id="subjectForm"><div class="grid">
+    <div><label>Jina la somo *</label><input name="subject_name" required placeholder="Mfano: Mathematics"></div>
+    <div><label>Kiwango *</label><select name="education_level"><option value="O_LEVEL">O-Level</option><option value="A_LEVEL">A-Level</option></select></div>
+   </div><div class="form-actions"><button type="submit">Hifadhi Somo</button></div></form>
+   <div id="subjectsTable" class="tablewrap"></div>
+  </section>
+
+  <section id="tab-classes" class="panel tabpage hidden">
+   <h2>Usajili wa Madarasa</h2>
+   <form id="classForm"><div class="grid">
+    <div><label>Kiwango *</label><select name="education_level"><option value="O_LEVEL">O-Level</option><option value="A_LEVEL">A-Level</option></select></div>
+    <div><label>Kidato *</label><select name="form_level"><option>Form I</option><option>Form II</option><option>Form III</option><option>Form IV</option><option>Form V</option><option>Form VI</option></select></div>
+    <div><label>Mkondo *</label><input name="stream" required value="A" placeholder="A, B, C..."></div>
+   </div><div class="form-actions"><button type="submit">Hifadhi Darasa</button></div></form>
+   <div id="classesTable" class="tablewrap"></div>
+  </section>
+
+  <section id="tab-requirements" class="panel tabpage hidden">
+   <h2>Vipindi vinavyohitajika kwa wiki</h2>
+   <p class="muted">Chagua darasa, somo na idadi ya vipindi vya somo hilo kwa wiki.</p>
+   <form id="requirementForm"><div class="grid">
+    <div><label>Darasa *</label><select name="class_id" id="reqClass" required></select></div>
+    <div><label>Somo *</label><select name="subject_id" id="reqSubject" required></select></div>
+    <div><label>Vipindi kwa wiki *</label><input name="weekly_periods" type="number" min="1" max="40" required></div>
+   </div><div class="form-actions"><button type="submit">Hifadhi Mahitaji</button></div></form>
+   <div id="requirementsTable" class="tablewrap"></div>
+  </section>
+  <section id="tab-assignments" class="panel tabpage hidden">
+   <h2>Teacher Assignment – Mgawanyo wa Walimu</h2>
+   <p class="muted">Unganisha mwalimu na somo pamoja na darasa/mkondo. Orodha hapa inaonyesha assignments za shule uliyochagua.</p>
+   <form id="assignmentForm"><div class="grid">
+    <div><label>Mwalimu *</label><select name="teacher_id" id="assignTeacher" required></select></div>
+    <div><label>Somo *</label><select name="subject_id" id="assignSubject" required></select></div>
+    <div><label>Darasa / Kidato na mkondo *</label><select name="class_id" id="assignClass" required></select></div>
+    <div><label>Idadi ya vipindi kwa wiki *</label><input name="weekly_periods" id="assignWeeklyPeriods" type="number" min="1" max="40" step="1" required placeholder="Mfano: 5"></div>
+   </div><div class="form-actions"><button type="submit">Hifadhi Assignment</button></div></form>
+   <div id="assignmentsTable" class="tablewrap"></div>
+  </section>
+  <div id="appMsg" class="notice hidden"></div>
+ </section>
+</main>
+<footer>© Tanzania School Timetable System</footer>
+<script>
+(() => {
+ const SUPABASE_URL = "https://slyidqcwuhrxbmdnfaqy.supabase.co";
+ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Xz-B3XLqMZrLxdVtI3vytw_ZpEAlD_6";
+ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+ let activeSchoolId = "";
+ let schools=[], teachers=[], subjects=[], classes=[], requirements=[], assignments=[];
+ const $ = id => document.getElementById(id);
+ const msg = (id,text,error=false) => { const el=$(id); el.textContent=text; el.className="notice "+(error?"error":"success"); el.classList.remove("hidden"); };
+ const clearMsg = id => $(id).classList.add("hidden");
+ const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const formData = form => Object.fromEntries(new FormData(form).entries());
+ async function requireAdmin(){
+   const {data:{user}} = await client.auth.getUser();
+   if(!user) return false;
+   const {data,error}=await client.from("profiles").select("role").eq("id",user.id).maybeSingle();
+   if(error) throw error;
+   if(!data || data.role!=="admin") throw new Error("Akaunti hii haina nafasi ya Admin. Hakikisha profile yako ina role = admin.");
+   return true;
+ }
+ function setLoggedIn(on){$("loginView").classList.toggle("hidden",on);$("appView").classList.toggle("hidden",!on);$("logoutBtn").classList.toggle("hidden",!on);}
+ function table(headers,rows){if(!rows.length)return '<p class="muted">Bado hakuna taarifa zilizohifadhiwa.</p>';return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';}
+ async function loadAll(){
+  const [s,t,sub,c,r,a]=await Promise.all([
+   client.from("schools").select("*").order("school_name"),
+   client.from("school_teachers").select("*").order("full_name"),
+   client.from("subjects").select("*").order("subject_name"),
+   client.from("school_classes").select("*").order("form_level"),
+   client.from("class_subject_requirements").select("*"),
+   client.from("teacher_subject_assignments").select("*")
+  ]);
+  for(const x of [s,t,sub,c,r,a]) if(x.error) throw x.error;
+  schools=s.data||[]; teachers=t.data||[]; subjects=sub.data||[]; classes=c.data||[]; requirements=r.data||[]; assignments=a.data||[];
+  $("schoolCount").textContent=schools.length;
+  $("teacherCount").textContent=teachers.length;
+  $("subjectCount").textContent=subjects.length;
+  $("classCount").textContent=classes.length;
+  const sel=$("activeSchool"),old=activeSchoolId;
+  sel.innerHTML='<option value="">-- Chagua shule --</option>'+schools.map(x=>`<option value="${x.id}">${esc(x.school_name)}</option>`).join("");
+  if(schools.some(x=>x.id===old))sel.value=old; else if(schools.length===1)sel.value=schools[0].id;
+  activeSchoolId=sel.value;
+  renderTables();
+ }
+ function schoolRows(){return schools.map(x=>`<tr><td>${esc(x.school_name)}</td><td>${esc(x.school_type)}</td><td>${esc(x.region)}</td><td><button class="secondary chooseSchool" data-id="${x.id}">Chagua</button></td></tr>`);}
+ function renderTables(){
+  $("schoolsTable").innerHTML=table(["Jina la shule","Aina","Mkoa","Kitendo"],schoolRows());
+  const ts=teachers.filter(x=>x.school_id===activeSchoolId);
+  $("teachersTable").innerHTML=table(["Majina","Namba ya utumishi","Simu","Email"],ts.map(x=>`<tr><td>${esc(x.full_name)}</td><td>${esc(x.staff_id)}</td><td>${esc(x.phone)}</td><td>${esc(x.email)}</td></tr>`));
+  const ss=subjects.filter(x=>x.school_id===activeSchoolId);
+  $("subjectsTable").innerHTML=table(["Somo","Kiwango"],ss.map(x=>`<tr><td>${esc(x.subject_name)}</td><td>${x.education_level}</td></tr>`));
+  const cs=classes.filter(x=>x.school_id===activeSchoolId);
+  $("classesTable").innerHTML=table(["Kiwango","Kidato","Mkondo"],cs.map(x=>`<tr><td>${x.education_level}</td><td>${esc(x.form_level)}</td><td>${esc(x.stream)}</td></tr>`));
+  const req=requirements.filter(x=>x.school_id===activeSchoolId);
+  $("requirementsTable").innerHTML=table(["Darasa","Somo","Vipindi/wiki"],req.map(x=>{let cl=classes.find(y=>y.id===x.class_id),su=subjects.find(y=>y.id===x.subject_id);return `<tr><td>${cl?esc(cl.form_level+" "+cl.stream):"—"}</td><td>${su?esc(su.subject_name):"—"}</td><td>${x.weekly_periods}</td></tr>`;}));
+  $("reqClass").innerHTML='<option value="">-- Chagua darasa --</option>'+cs.map(x=>`<option value="${x.id}">${esc(x.form_level+" "+x.stream)}</option>`).join("");
+  $("reqSubject").innerHTML='<option value="">-- Chagua somo --</option>'+ss.map(x=>`<option value="${x.id}">${esc(x.subject_name)}</option>`).join("");
+  $("assignTeacher").innerHTML='<option value="">-- Chagua mwalimu --</option>'+ts.map(x=>`<option value="${x.id}">${esc(x.full_name)}</option>`).join("");
+  $("assignSubject").innerHTML='<option value="">-- Chagua somo --</option>'+ss.map(x=>`<option value="${x.id}">${esc(x.subject_name)}</option>`).join("");
+  $("assignClass").innerHTML='<option value="">-- Chagua darasa --</option>'+cs.map(x=>`<option value="${x.id}">${esc(x.form_level+" "+x.stream)}</option>`).join("");
+  const as=assignments.filter(x=>x.school_id===activeSchoolId);
+  $("assignmentsTable").innerHTML=table(["Mwalimu","Somo","Darasa","Vipindi kwa wiki"],as.map(x=>{const te=ts.find(y=>y.id===x.teacher_id),su=ss.find(y=>y.id===x.subject_id),cl=cs.find(y=>y.id===x.class_id);return `<tr><td>${te?esc(te.full_name):"—"}</td><td>${su?esc(su.subject_name):"—"}</td><td>${cl?esc(cl.form_level+" "+cl.stream):"—"}</td><td>${x.weekly_periods ?? "—"}</td></tr>`;}));
+ }
+ function ensureSchool(){if(!activeSchoolId)throw new Error("Kwanza sajili shule au chagua shule kwenye kisanduku cha juu.");}
+ $("loginBtn").addEventListener("click",async()=>{
+  clearMsg("loginMsg");$("loginBtn").disabled=true;
+  try{const {error}=await client.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});if(error)throw error;await startApp();}
+  catch(e){msg("loginMsg",e.message,true);}finally{$("loginBtn").disabled=false;}
+ });
+ $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();setLoggedIn(false);});
+ $("activeSchool").addEventListener("change",e=>{activeSchoolId=e.target.value;renderTables();});
+ $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tabpage").forEach(x=>x.classList.add("hidden"));$("tab-"+b.dataset.tab).classList.remove("hidden");});
+ document.addEventListener("click",e=>{const b=e.target.closest(".chooseSchool");if(b){activeSchoolId=b.dataset.id;$("activeSchool").value=activeSchoolId;renderTables();window.scrollTo({top:0,behavior:"smooth"});}});
+ $("schoolForm").addEventListener("submit",async e=>{e.preventDefault();try{const payload=formData(e.target);for(const k of Object.keys(payload))if(payload[k]==="")payload[k]=null;const {error}=await client.from("schools").insert(payload);if(error)throw error;e.target.reset();msg("appMsg","Shule imehifadhiwa kikamilifu.");await loadAll();}catch(err){msg("appMsg",err.message,true);}});
+ $("teacherForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureSchool();const p=formData(e.target);p.school_id=activeSchoolId;for(const k of Object.keys(p))if(p[k]==="")p[k]=null;const {error}=await client.from("school_teachers").insert(p);if(error)throw error;e.target.reset();msg("appMsg","Mwalimu amehifadhiwa.");await loadAll();}catch(err){msg("appMsg",err.message,true);}});
+ $("subjectForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureSchool();const p=formData(e.target);p.school_id=activeSchoolId;const {error}=await client.from("subjects").insert(p);if(error)throw error;e.target.reset();msg("appMsg","Somo limehifadhiwa.");await loadAll();}catch(err){msg("appMsg",err.message,true);}});
+ $("classForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureSchool();const p=formData(e.target);p.school_id=activeSchoolId;const {error}=await client.from("school_classes").insert(p);if(error)throw error;e.target.reset();msg("appMsg","Darasa limehifadhiwa.");await loadAll();}catch(err){msg("appMsg",err.message,true);}});
+ $("requirementForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureSchool();const p=formData(e.target);p.school_id=activeSchoolId;p.weekly_periods=Number(p.weekly_periods);const {error}=await client.from("class_subject_requirements").insert(p);if(error)throw error;e.target.reset();msg("appMsg","Mahitaji ya vipindi yamehifadhiwa.");await loadAll();}catch(err){msg("appMsg",err.message,true);}});
+ $("assignmentForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureSchool();const p=formData(e.target);p.school_id=activeSchoolId;p.weekly_periods=Number(p.weekly_periods);if(!Number.isInteger(p.weekly_periods)||p.weekly_periods<1||p.weekly_periods>40)throw new Error("Weka idadi ya vipindi kati ya 1 na 40 kwa wiki.");const {error}=await client.from("teacher_subject_assignments").insert(p);if(error)throw error;e.target.reset();msg("appMsg","Assignment ya mwalimu pamoja na idadi ya vipindi kwa wiki imehifadhiwa kikamilifu.");await loadAll();}catch(err){msg("appMsg",err.message,true);}});
+ async function startApp(){await requireAdmin();setLoggedIn(true);await loadAll();}
+ client.auth.onAuthStateChange((_event,session)=>{if(!session)setLoggedIn(false);});
+ client.auth.getSession().then(async({data})=>{if(data.session){try{await startApp();}catch(e){setLoggedIn(false);msg("loginMsg",e.message,true);}}});
+})();
+</script>
+</body>
+</html>
