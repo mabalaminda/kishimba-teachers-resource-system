@@ -23,6 +23,8 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
 .school-board h2{color:#fff;font-size:25px}.school-board p{font-weight:bold;letter-spacing:1px}.dashboard-footer{text-align:center;margin:20px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.action-btn{min-height:46px}.report{border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:10px 0;background:#fff}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:8px;border:1px solid #cbd5e1;text-align:left;font-size:13px}th{background:#e8f3ed}.notice{padding:10px;background:#eff6ff;border-left:4px solid #075985;margin:10px 0}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.student-card{border:1px solid #cbd5e1;padding:12px;border-radius:8px;margin:10px 0}.student-photo-preview{width:130px;height:160px;object-fit:cover;border:1px solid #94a3b8;border-radius:6px;margin:6px 0}.id-card-print{width:340px;border:3px solid #176b45;border-radius:12px;padding:12px;font-family:Arial;text-align:center;background:white;color:#172033}.id-card-print img{width:110px;height:135px;object-fit:cover;border:1px solid #999}.id-card-print h3{margin:5px 0;color:#176b45}.id-card-print p{margin:4px;font-size:13px}.student-card label,.form-grid label{display:block;font-size:13px;font-weight:bold;color:#334155}.student-card input,.student-card select,.student-card textarea{margin-top:3px}@media(max-width:650px){.form-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.login-layout,.grid2,.grid3{grid-template-columns:1fr}.school-board{min-height:170px}}
+
+.timetable-nav{display:flex;gap:8px;flex-wrap:wrap}.timetable-nav button{width:auto;flex:1;min-width:145px}.tt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tt-grid label{font-size:13px;font-weight:bold;color:#334155}.tt-grid input,.tt-grid select{margin-top:4px}.tt-entry{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:end}.tt-table{min-width:680px}.tt-status{font-weight:bold;padding:4px 9px;border-radius:12px;background:#e0e7ff;color:#3730a3}@media(max-width:650px){.tt-grid{grid-template-columns:1fr 1fr}.tt-entry{grid-template-columns:1fr 1fr}.timetable-nav button{min-width:100%}}
 </style>
 </head>
 <body>
@@ -38,7 +40,48 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
 </section>
 
 <section id="dashboard" class="hidden">
- <div class="card"><h3 id="welcome">WELCOME</h3><p id="roleDisplay"></p></div>
+ <div class="card"><h3 id="welcome">WELCOME</h3><p id="roleDisplay"></p>
+  <button type="button" id="openTimetableDashboardBtn" class="action-btn" onclick="openTimetableDashboard()">OPEN SCHOOL TIMETABLE</button>
+ </div>
+ <div id="timetableSection" class="card">
+  <h3>SCHOOL TIMETABLE MANAGEMENT</h3>
+  <p class="small">Ratiba za O-Level na A-Level. Automatic na Manual timetable creation.</p>
+  <div class="timetable-nav"><button type="button" id="ttCreateNav" onclick="showTimetablePanel('create')">CREATE TIMETABLE</button><button type="button" class="secondary" onclick="showTimetablePanel('list')">VIEW TIMETABLES</button></div>
+  <div id="ttCreatePanel">
+   <h4>1. TIMETABLE DETAILS</h4>
+   <div class="tt-grid">
+    <label>Education level<select id="ttLevel"><option value="O-Level">O-Level</option><option value="A-Level">A-Level</option></select></label>
+    <label>Class / Form<select id="ttClass"><option>Form One</option><option>Form Two</option><option>Form Three</option><option>Form Four</option><option>Form Five</option><option>Form Six</option></select></label>
+    <label>Stream / Combination<input id="ttStream" placeholder="e.g. A or PCM (optional)"></label>
+    <label>Academic year<input id="ttYear" type="number" min="2020" max="2100" value="2026"></label>
+    <label>Periods per day<input id="ttPeriodsPerDay" type="number" min="1" max="12" value="8"></label>
+    <label>Days per week<select id="ttDays"><option value="5">Monday - Friday</option><option value="6">Monday - Saturday</option></select></label>
+   </div>
+   <h4>2. CREATE METHOD</h4>
+   <div class="grid2"><button type="button" onclick="setTimetableMode('automatic')">AUTOMATIC</button><button type="button" class="secondary" onclick="setTimetableMode('manual')">MANUAL</button></div>
+   <div id="ttAutomaticPanel" class="hidden">
+    <p class="small">Ongeza kila somo, mwalimu wake na idadi ya vipindi kwa wiki. Mfumo utapanga vipindi bila kumuweka mwalimu mmoja sehemu mbili kwa wakati mmoja.</p>
+    <div id="ttRequirements"></div><button type="button" class="secondary" onclick="addTimetableRequirement()">+ ADD SUBJECT REQUIREMENT</button>
+    <button type="button" onclick="generateAutomaticTimetable()">GENERATE AUTOMATIC TIMETABLE</button>
+   </div>
+   <div id="ttManualPanel" class="hidden">
+    <p class="small">Chagua siku, kipindi, somo na mwalimu ili kupanga kipindi kimoja.</p>
+    <div class="tt-grid">
+     <label>Day<select id="ttManualDay"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></label>
+     <label>Period number<input id="ttManualPeriod" type="number" min="1" max="12" value="1"></label>
+     <label>Subject<input id="ttManualSubject" placeholder="Subject"></label>
+     <label>Teacher<select id="ttManualTeacher"><option value="">Loading teachers...</option></select></label>
+     <label>Start time<input id="ttManualStart" type="time" value="08:00"></label>
+     <label>End time<input id="ttManualEnd" type="time" value="08:40"></label>
+    </div>
+    <button type="button" onclick="saveManualTimetableEntry()">ADD PERIOD</button>
+   </div>
+   <p id="ttMessage" class="small"></p><div id="ttCurrentEntries"></div>
+   <button type="button" id="ttPublishBtn" class="approve-button hidden" onclick="publishCurrentTimetable()">PUBLISH TIMETABLE</button>
+  </div>
+  <div id="ttListPanel" class="hidden"><h4>SAVED TIMETABLES</h4><div id="ttList">Loading...</div></div>
+  <div id="ttViewPanel" class="hidden"><div id="ttViewContent"></div><button type="button" class="secondary" onclick="showTimetablePanel('list')">BACK TO TIMETABLES</button></div>
+ </div>
 
  <div id="officialSigningSettings" class="card hidden">
   <h3 id="officialSigningTitle">OFFICIAL SIGNATURE & STAMP SETTINGS</h3>
@@ -238,6 +281,11 @@ async function loadDashboard(user){
   document.getElementById("welcome").textContent="WELCOME "+(teacher.full_name||user.email);
   document.getElementById("roleDisplay").textContent="Role: "+(roleRow.data?.role||teacher.role||"Unknown");
   ["adminSection","academicSection","headmasterSection","teacherSection","teacherRegistrationSection","uploadSection","resultsOfficeSection","teacherResultsSection","studentOfficeSection","teacherAssignmentSection","officialSigningSettings"].forEach(id=>show(id,false));
+  show("timetableSection",true);
+  show("openTimetableDashboardBtn",true);
+  show("ttCreateNav",timetableCanEdit());
+  show("ttCreatePanel",timetableCanEdit());
+  if(!timetableCanEdit())showTimetablePanel('list');
   if(currentRole==="admin"){show("adminSection");show("teacherRegistrationSection");show("resultsOfficeSection");show("studentOfficeSection");show("studentFormArea");show("teacherAssignmentSection");await loadTeachers()}
   else if(currentRole==="academic"){show("academicSection");show("officialSigningSettings");show("teacherRegistrationSection");show("resultsOfficeSection");show("teacherAssignmentSection")}
   else if(currentRole==="headmaster"){show("headmasterSection");show("officialSigningSettings");show("teacherRegistrationSection");show("studentOfficeSection");show("studentFormArea")}
@@ -249,6 +297,8 @@ async function loadDashboard(user){
   if(currentRole==="headmaster")await loadHeadmasterPermissionRequests();
   if(currentRole==="admin")await loadAdminPermissionRequests();
   setupStudentPhotoPreview();
+  await loadTimetableTeachers();
+  if(currentRole==="teacher")show("ttCreatePanel",false);
   updateStudentClassOptions();await generateAdmissionNumber();
   if(currentRole==="admin"||currentRole==="headmaster")await loadStudentRecords();
   if(currentRole==="admin"||currentRole==="academic"){await loadOfficeExams();await loadAssignmentTeachers();await loadTeacherAssignments();}
@@ -990,6 +1040,34 @@ async function makePermissionPdf(r){
 }
 async function viewPermissionPdf(r){const win=window.open('about:blank','_blank');if(!win){alert('Ruhusu pop-up kwenye Chrome ili kufungua PDF.');return}try{const doc=await makePermissionPdf(r);const url=doc.output('bloburl');win.location.href=url}catch(e){win.close();alert('VIEW ERROR: '+e.message)}}
 async function downloadPermissionPdf(r){try{const doc=await makePermissionPdf(r);doc.save('Permission_Request_'+permissionFullName(r).replace(/\s+/g,'_')+'.pdf')}catch(e){alert('DOWNLOAD ERROR: '+e.message)}}
+
+// KISHIMBA SCHOOL TIMETABLE MODULE
+let currentTimetableId=null,currentTimetableRows=[],timetableTeachers=[];
+const ttDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function openTimetableDashboard(){
+ const section=document.getElementById('timetableSection');
+ if(!section)return;
+ section.classList.remove('hidden');
+ section.scrollIntoView({behavior:'smooth',block:'start'});
+ if(timetableCanEdit()){show('ttCreateNav',true);show('ttCreatePanel',true);showTimetablePanel('create');}
+ else{show('ttCreateNav',false);showTimetablePanel('list');}
+}
+function showTimetablePanel(panel){show('ttCreatePanel',panel==='create'&&timetableCanEdit());show('ttListPanel',panel==='list');show('ttViewPanel',panel==='view');if(panel==='list')loadTimetableList();}
+function setTimetableMode(mode){show('ttAutomaticPanel',mode==='automatic');show('ttManualPanel',mode==='manual');document.getElementById('ttMessage').textContent='Mode selected: '+mode.toUpperCase();}
+function timetableCanEdit(){return ['admin','academic'].includes(getRole())}
+async function loadTimetableTeachers(){const ids=['ttManualTeacher'];for(const id of ids){const sel=document.getElementById(id);if(!sel)continue;sel.innerHTML='<option value="">Select teacher</option>';const {data,error}=await db.from('teachers').select('id,full_name,email,role').order('full_name');if(error){sel.innerHTML='<option value="">Teacher list unavailable</option>';continue}(data||[]).filter(t=>norm(t.role)==='teacher').forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.full_name||t.email||'Teacher';sel.appendChild(o)});}}
+function addTimetableRequirement(){const wrap=document.getElementById('ttRequirements');const row=document.createElement('div');row.className='item tt-entry';const subject=document.createElement('input');subject.placeholder='Subject';subject.className='tt-subject';const teacher=document.createElement('select');teacher.className='tt-teacher';teacher.innerHTML=document.getElementById('ttManualTeacher').innerHTML;const count=document.createElement('input');count.type='number';count.min='1';count.max='30';count.value='4';count.className='tt-count';const remove=el('button','REMOVE','danger');remove.type='button';remove.onclick=()=>row.remove();row.append(el('label','Subject'),subject,el('label','Teacher'),teacher,el('label','Periods / week'),count,remove);wrap.appendChild(row)}
+async function createTimetableRecord(){if(!timetableCanEdit())throw new Error('Only Administrator or Academic Office can create timetables.');const level=document.getElementById('ttLevel').value,cls=document.getElementById('ttClass').value,stream=document.getElementById('ttStream').value.trim(),year=Number(document.getElementById('ttYear').value);if((level==='O-Level'&&!['Form One','Form Two','Form Three','Form Four'].includes(cls))||(level==='A-Level'&&!['Form Five','Form Six'].includes(cls)))throw new Error('Class does not match the selected education level.');if(!year)throw new Error('Enter academic year.');const {data,error}=await db.from('kishimba_timetables').insert({education_level:level,class_name:cls,stream:stream||null,academic_year:year,periods_per_day:Number(document.getElementById('ttPeriodsPerDay').value)||8,days_per_week:Number(document.getElementById('ttDays').value)||5,status:'draft',created_by:currentUser.id}).select().single();if(error)throw error;currentTimetableId=data.id;currentTimetableRows=[];return data;}
+function renderCurrentTimetableEntries(){const box=document.getElementById('ttCurrentEntries');box.innerHTML='';if(!currentTimetableRows.length){box.textContent='No periods added yet.';return}const table=document.createElement('table');table.className='tt-table';table.innerHTML='<thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th></tr></thead>';const body=document.createElement('tbody');currentTimetableRows.slice().sort((a,b)=>ttDays.indexOf(a.day_of_week)-ttDays.indexOf(b.day_of_week)||a.period_number-b.period_number).forEach(r=>{const tr=document.createElement('tr');[r.day_of_week,r.period_number,r.start_time+' - '+r.end_time,r.subject,r.teacher_name||''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});table.appendChild(body);box.appendChild(table);show('ttPublishBtn',currentTimetableRows.length>0&&timetableCanEdit());}
+async function insertTimetableRows(rows){if(!rows.length)return;const {data:teachers,error:tErr}=await db.from('teachers').select('id,full_name').in('id',[...new Set(rows.map(r=>r.teacher_id))]);if(tErr)throw tErr;const names={};(teachers||[]).forEach(t=>names[t.id]=t.full_name);const payload=rows.map(r=>({...r,timetable_id:currentTimetableId,teacher_name:names[r.teacher_id]||null}));const {error}=await db.from('kishimba_timetable_entries').insert(payload);if(error)throw error;currentTimetableRows.push(...payload);renderCurrentTimetableEntries();}
+async function generateAutomaticTimetable(){const msg=document.getElementById('ttMessage');try{msg.textContent='Creating timetable...';if(!currentTimetableId)await createTimetableRecord();const requirements=[...document.querySelectorAll('#ttRequirements .tt-entry')].map(row=>({subject:row.querySelector('.tt-subject').value.trim(),teacher_id:row.querySelector('.tt-teacher').value,count:Number(row.querySelector('.tt-count').value)})).filter(x=>x.subject&&x.teacher_id&&x.count>0);if(!requirements.length)throw new Error('Add at least one subject, teacher and weekly period count.');const days=Number(document.getElementById('ttDays').value),periods=Number(document.getElementById('ttPeriodsPerDay').value);const capacity=days*periods;if(requirements.reduce((a,x)=>a+x.count,0)>capacity)throw new Error('Total weekly subject periods exceed the available class periods.');const teacherData=await db.from('teachers').select('id,full_name').in('id',[...new Set(requirements.map(x=>x.teacher_id))]);if(teacherData.error)throw teacherData.error;const teacherNames={};(teacherData.data||[]).forEach(t=>teacherNames[t.id]=t.full_name);const used=new Set(),rows=[];for(const req of requirements){let left=req.count;for(let d=0;d<days&&left>0;d++){for(let p=1;p<=periods&&left>0;p++){const key=d+'|'+p;if(used.has(key))continue;const teacherBusy=rows.some(r=>r.day_of_week===ttDays[d]&&r.period_number===p&&r.teacher_id===req.teacher_id);if(teacherBusy)continue;const startMinutes=8*60+(p-1)*40;const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');rows.push({day_of_week:ttDays[d],period_number:p,start_time:fmt(startMinutes),end_time:fmt(startMinutes+40),subject:req.subject,teacher_id:req.teacher_id,teacher_name:teacherNames[req.teacher_id]||''});used.add(key);left--;}}if(left>0)throw new Error('Could not place all weekly periods for '+req.subject+'. Reduce periods or change teacher assignments.');}await insertTimetableRows(rows);msg.textContent='Automatic timetable generated. Review it, then publish.';}catch(e){msg.textContent='GENERATION ERROR: '+(e.message||String(e));}}
+async function saveManualTimetableEntry(){const msg=document.getElementById('ttMessage');try{if(!timetableCanEdit())throw new Error('Office permission required.');if(!currentTimetableId)await createTimetableRecord();const day=document.getElementById('ttManualDay').value,period=Number(document.getElementById('ttManualPeriod').value),subject=document.getElementById('ttManualSubject').value.trim(),teacher=document.getElementById('ttManualTeacher').value,start=document.getElementById('ttManualStart').value,end=document.getElementById('ttManualEnd').value;if(!subject||!teacher||!start||!end||end<=start)throw new Error('Complete subject, teacher and valid period times.');if(ttDays.indexOf(day)>=Number(document.getElementById('ttDays').value))throw new Error('Selected day is outside the timetable week.');if(period<1||period>Number(document.getElementById('ttPeriodsPerDay').value))throw new Error('Period number is outside the daily limit.');if(currentTimetableRows.some(r=>r.day_of_week===day&&r.period_number===period))throw new Error('This class already has a lesson in that period.');if(currentTimetableRows.some(r=>r.day_of_week===day&&r.period_number===period&&r.teacher_id===teacher))throw new Error('Teacher is already assigned at this time.');await insertTimetableRows([{day_of_week:day,period_number:period,start_time:start,end_time:end,subject,teacher_id:teacher}]);document.getElementById('ttManualSubject').value='';msg.textContent='Period added successfully.';}catch(e){msg.textContent='SAVE ERROR: '+(e.message||String(e));}}
+async function publishCurrentTimetable(){try{if(!timetableCanEdit())throw new Error('Office permission required.');if(!currentTimetableId||!currentTimetableRows.length)throw new Error('Add periods before publishing.');if(!confirm('Publish this timetable so it becomes visible to teachers?'))return;const {error}=await db.from('kishimba_timetables').update({status:'published',published_at:new Date().toISOString(),published_by:currentUser.id}).eq('id',currentTimetableId).eq('status','draft');if(error)throw error;alert('Timetable published.');currentTimetableId=null;currentTimetableRows=[];renderCurrentTimetableEntries();showTimetablePanel('list');}catch(e){alert('PUBLISH ERROR: '+e.message);}}
+async function loadTimetableList(){const box=document.getElementById('ttList');box.textContent='Loading timetables...';let q=db.from('kishimba_timetables').select('*').order('created_at',{ascending:false});if(getRole()==='teacher')q=q.eq('status','published');const {data,error}=await q;if(error){box.textContent='TIMETABLE ERROR: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='No timetables available.';return}for(const t of data){const card=el('div',undefined,'item');card.appendChild(el('strong',`${t.education_level} | ${t.class_name}${t.stream?' - '+t.stream:''} | ${t.academic_year}`));card.appendChild(el('p',`Status: ${t.status} | Created: ${formatDate(t.created_at)}`,'small'));const view=el('button','VIEW TIMETABLE');view.onclick=()=>viewTimetable(t);card.appendChild(view);if(timetableCanEdit()&&t.status==='draft'){const del=el('button','DELETE DRAFT','danger');del.onclick=()=>deleteTimetable(t.id);card.appendChild(del)}box.appendChild(card)}}
+async function viewTimetable(t){showTimetablePanel('view');const box=document.getElementById('ttViewContent');box.textContent='Loading timetable...';const {data,error}=await db.from('kishimba_timetable_entries').select('*').eq('timetable_id',t.id).order('period_number');if(error){box.textContent='VIEW ERROR: '+error.message;return}box.innerHTML='';box.appendChild(el('h3',`${t.education_level} - ${t.class_name}${t.stream?' '+t.stream:''} (${t.academic_year})`));const table=document.createElement('table');table.className='tt-table';table.innerHTML='<thead><tr><th>Day</th><th>Period</th><th>Time</th><th>Subject</th><th>Teacher</th></tr></thead>';const body=document.createElement('tbody');(data||[]).sort((a,b)=>ttDays.indexOf(a.day_of_week)-ttDays.indexOf(b.day_of_week)||a.period_number-b.period_number).forEach(r=>{if(getRole()==='teacher'&&r.teacher_id!==currentTeacherId)return;const tr=document.createElement('tr');[r.day_of_week,r.period_number,r.start_time+' - '+r.end_time,r.subject,r.teacher_name||''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});table.appendChild(body);box.appendChild(table);const pdf=el('button','DOWNLOAD PDF');pdf.onclick=()=>downloadTimetablePdf(t,data||[]);box.appendChild(pdf);const print=el('button','PRINT TIMETABLE');print.onclick=()=>window.print();box.appendChild(print);}
+async function downloadTimetablePdf(t,rows){try{if(!window.jspdf?.jsPDF)throw new Error('PDF library haijapakia.');const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape'});doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('KISHIMBA SECONDARY SCHOOL',148,15,{align:'center'});doc.setFontSize(12);doc.text(`${t.education_level} - ${t.class_name}${t.stream?' '+t.stream:''} | ${t.academic_year}`,148,23,{align:'center'});doc.setFontSize(9);let y=34;const headers=['Day','Period','Time','Subject','Teacher'];const widths=[32,20,35,75,80];let x=12;headers.forEach((h,i)=>{doc.setFont('helvetica','bold');doc.text(h,x,y);x+=widths[i]});y+=7;const ordered=rows.slice().sort((a,b)=>ttDays.indexOf(a.day_of_week)-ttDays.indexOf(b.day_of_week)||a.period_number-b.period_number);for(const r of ordered){if(getRole()==='teacher'&&r.teacher_id!==currentTeacherId)continue;x=12;const vals=[r.day_of_week,String(r.period_number),r.start_time+'-'+r.end_time,r.subject,r.teacher_name||''];vals.forEach((v,i)=>{doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(String(v),widths[i]-3)[0]||'',x,y);x+=widths[i]});y+=7;if(y>185){doc.addPage();y=18}}doc.save(`Kishimba_${t.class_name.replace(/\s+/g,'_')}_${t.academic_year}_Timetable.pdf`)}catch(e){alert('PDF ERROR: '+e.message)}}
+async function deleteTimetable(id){if(!confirm('Delete this draft timetable and its periods?'))return;const {error}=await db.from('kishimba_timetables').delete().eq('id',id).eq('status','draft');if(error){alert('DELETE ERROR: '+error.message);return}loadTimetableList();}
+function resetTimetableBuilder(){currentTimetableId=null;currentTimetableRows=[];document.getElementById('ttRequirements').innerHTML='';document.getElementById('ttCurrentEntries').innerHTML='';show('ttPublishBtn',false);}
 
 async function logout(){
  const {error}=await db.auth.signOut();if(error){alert(error.message);return}
