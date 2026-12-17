@@ -40,7 +40,9 @@ textarea{min-height:75px}button{background:#176b45;color:#fff;border:0;cursor:po
 </section>
 
 <section id="dashboard" class="hidden">
- <div class="card"><h3 id="welcome">WELCOME</h3><p id="roleDisplay"></p></div>
+ <div class="card"><h3 id="welcome">WELCOME</h3><p id="roleDisplay"></p>
+  <button type="button" id="openTimetableDashboardBtn" class="action-btn" onclick="openTimetableDashboard()">OPEN SCHOOL TIMETABLE</button>
+ </div>
  <div id="timetableSection" class="card">
   <h3>SCHOOL TIMETABLE MANAGEMENT</h3>
   <p class="small">Ratiba za O-Level na A-Level. Automatic na Manual timetable creation.</p>
@@ -280,6 +282,7 @@ async function loadDashboard(user){
   document.getElementById("roleDisplay").textContent="Role: "+(roleRow.data?.role||teacher.role||"Unknown");
   ["adminSection","academicSection","headmasterSection","teacherSection","teacherRegistrationSection","uploadSection","resultsOfficeSection","teacherResultsSection","studentOfficeSection","teacherAssignmentSection","officialSigningSettings"].forEach(id=>show(id,false));
   show("timetableSection",true);
+  show("openTimetableDashboardBtn",true);
   show("ttCreateNav",timetableCanEdit());
   show("ttCreatePanel",timetableCanEdit());
   if(!timetableCanEdit())showTimetablePanel('list');
@@ -1041,7 +1044,15 @@ async function downloadPermissionPdf(r){try{const doc=await makePermissionPdf(r)
 // KISHIMBA SCHOOL TIMETABLE MODULE
 let currentTimetableId=null,currentTimetableRows=[],timetableTeachers=[];
 const ttDays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-function showTimetablePanel(panel){show('ttCreatePanel',panel==='create');show('ttListPanel',panel==='list');show('ttViewPanel',panel==='view');if(panel==='list')loadTimetableList();}
+function openTimetableDashboard(){
+ const section=document.getElementById('timetableSection');
+ if(!section)return;
+ section.classList.remove('hidden');
+ section.scrollIntoView({behavior:'smooth',block:'start'});
+ if(timetableCanEdit()){show('ttCreateNav',true);show('ttCreatePanel',true);showTimetablePanel('create');}
+ else{show('ttCreateNav',false);showTimetablePanel('list');}
+}
+function showTimetablePanel(panel){show('ttCreatePanel',panel==='create'&&timetableCanEdit());show('ttListPanel',panel==='list');show('ttViewPanel',panel==='view');if(panel==='list')loadTimetableList();}
 function setTimetableMode(mode){show('ttAutomaticPanel',mode==='automatic');show('ttManualPanel',mode==='manual');document.getElementById('ttMessage').textContent='Mode selected: '+mode.toUpperCase();}
 function timetableCanEdit(){return ['admin','academic'].includes(getRole())}
 async function loadTimetableTeachers(){const ids=['ttManualTeacher'];for(const id of ids){const sel=document.getElementById(id);if(!sel)continue;sel.innerHTML='<option value="">Select teacher</option>';const {data,error}=await db.from('teachers').select('id,full_name,email,role').order('full_name');if(error){sel.innerHTML='<option value="">Teacher list unavailable</option>';continue}(data||[]).filter(t=>norm(t.role)==='teacher').forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.full_name||t.email||'Teacher';sel.appendChild(o)});}}
